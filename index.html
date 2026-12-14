@@ -9,7 +9,22 @@
   <body>
     <canvas id="world" aria-label="گردش اول‌شخص در باغ و ویلا" tabindex="0"></canvas>
     <div id="shade"></div>
-    <div id="load" role="status">در حال آماده‌سازی باغ…</div>
+    <div id="load">
+      <strong>ویلای چشمه‌سار</strong>
+      <span id="stage" role="status">در حال دریافت برنامهٔ گردش…</span>
+      <button id="retry" hidden>تلاش دوباره</button>
+    </div>
+    <script>
+      // Keep recovery available even when the application bundle cannot start.
+      const retryButton = document.getElementById('retry')
+      retryButton.onclick = () => location.reload()
+      setTimeout(() => {
+        if (!document.getElementById('load').hidden && retryButton.hidden) {
+          document.getElementById('stage').textContent = 'آماده‌سازی طول کشیده است. کمی صبر کنید یا دوباره تلاش کنید.'
+          retryButton.hidden = false
+        }
+      }, 15000)
+    </script>
     <main id="hud" hidden>
       <header>
         <div class="identity">

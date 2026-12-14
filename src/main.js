@@ -1,5 +1,6 @@
 import './style.css'
 import * as T from 'three'
+import { sceneAssets } from './loading.js'
 import { workshop, surfaces } from './materials.js'
 import { atmosphere, reflections } from './atmosphere.js'
 import { villa } from './villa.js'
@@ -149,43 +150,51 @@ function hud(actions) {
   if(nearby && use.lastElementChild.textContent!==nearby.title())use.lastElementChild.textContent=nearby.title()
 }
 
+function showError(message) {
+  stop()
+  ui('stage').textContent=message
+  ui('retry').hidden=false
+  ui('hud').hidden=true
+  ui('load').hidden=false
+}
+
 async function play() {
-  const renderer=new T.WebGLRenderer({canvas:world,antialias:true,powerPreference:'high-performance'})
+  ui('stage').textContent='در حال آماده‌سازی باغ…'
+  const renderer=new T.WebGLRenderer({canvas:world,antialias:innerWidth>=800,powerPreference:'high-performance'})
+  let lost=false
+  world.addEventListener('webglcontextlost',e=>{
+    e.preventDefault();lost=true
+    showError('ارتباط با پردازشگر گرافیکی قطع شد.')
+  })
   renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(66,1,.036,240)
-  const manifest=ui('villa-surfaces')
-  if(manifest) {
-    const embedded=JSON.parse(manifest.textContent)
-    manifest.remove()
-    T.DefaultLoadingManager.setURLModifier(url=>{
-      if(!Object.hasOwn(embedded,url))throw new Error(`Missing embedded asset: ${url}`)
-      return embedded[url]
-    })
-  }
-  const [illuminate,maps]=await Promise.all([atmosphere(scene,renderer),surfaces()])
-  if(manifest)T.DefaultLoadingManager.setURLModifier(undefined)
+  const assets=sceneAssets()
+  const [maps,illuminate]=await Promise.all([surfaces(assets),atmosphere(scene,renderer,assets)])
   const w=workshop(scene,walk,maps)
   villa(w);garden(w);w.finish()
-  ui('load').textContent='در حال تنظیم نور و بازتاب‌ها…'
+  ui('stage').textContent='در حال تنظیم نور و سایه‌ها…'
   await new Promise(requestAnimationFrame)
-  reflections(w,renderer);bind()
+  if(lost)return
+  bind()
   let quality=1
   function resize() {
-    const ratio=Math.min(1.65,devicePixelRatio,Math.sqrt(2400000/(innerWidth*innerHeight)))
-    renderer.setPixelRatio(quality*ratio);renderer.setSize(innerWidth,innerHeight,false)
+    const budget=innerWidth<800?900000:1800000
+    const ratio=Math.min(1.65,devicePixelRatio,Math.sqrt(budget/(innerWidth*innerHeight)))
+    renderer.setDrawingBufferSize(innerWidth,innerHeight,quality*ratio)
     camera.aspect=innerWidth/innerHeight;camera.fov=camera.aspect<1?75:60;camera.updateProjectionMatrix()
   }
   resize();addEventListener('resize',resize)
   let last=performance.now(),cost=0,samples=0
   function frame(now) {
+    if(lost)return
     const seconds=Math.max(0,(now-last)/1000),dt=Math.min(.085,seconds);last=now
     if(!guide.open && !document.hidden) {
       elapsed+=dt;move(camera,dt)
       for(const tick of w.ticks)tick(elapsed,dt)
       illuminate(camera);hud(w.actions);renderer.render(scene,camera)
-      if(seconds<.5){cost+=seconds;samples++}
-      if(samples>=100){
-        if(cost>3.45 && quality>.68){quality*=.82;resize()}
+      if(seconds>0){cost+=Math.min(seconds,.15);samples++}
+      if(samples>=30){
+        if(cost>1.15 && quality>.68){quality=Math.max(.68,quality*.82);resize()}
         samples=cost=0
       }
     }
@@ -193,10 +202,19 @@ async function play() {
   }
   frame(last)
   ui('hud').hidden=false;ui('load').hidden=true
-  world.addEventListener('webglcontextlost',e=>{e.preventDefault();stop();ui('load').textContent='ارتباط با پردازشگر گرافیکی قطع شد. صفحه را دوباره باز کنید.';ui('load').hidden=false})
+  performance.mark('villa-ready')
+  await new Promise(requestAnimationFrame)
+  if(lost)return
+  const failed=await assets.stream()
+  if(lost)return
+  if(failed)toast('بعضی از بافت‌ها با کیفیت سبک نمایش داده می‌شوند.')
+  performance.mark('villa-details')
+  await reflections(w,renderer)
+  performance.mark('villa-reflections')
 }
 
 play().catch(error=>{
   console.error(error)
-  ui('load').textContent='نمای سه‌بعدی بارگذاری نشد. دسترسی به فایل‌های محلی و پشتیبانی از WebGL 2 را بررسی کنید.'
+  if(ui('load').hidden)return toast('برخی جزئیات بارگذاری نشدند.')
+  showError('نمای سه‌بعدی بارگذاری نشد. پشتیبانی مرورگر از WebGL 2 و دسترسی به فایل‌ها را بررسی کنید.')
 })

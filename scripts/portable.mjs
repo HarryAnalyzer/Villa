@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { basename } from 'node:path'
+import { prepareWeb } from './web.mjs'
 
 const root = new URL('../', import.meta.url)
 const text = name => readFileSync(new URL(name, root), 'utf8')
@@ -40,3 +41,4 @@ assert.doesNotMatch(html, /<(script|link)\b[^>]*\b(?:src|href)=/i)
 html = html.replace('</body>', () => `${manifest}\n<pre hidden>${licenses}</pre>\n</body>`)
 writeFileSync(new URL('Cheshmesar.html', dist), html)
 console.log(`dist/Cheshmesar.html · ${Object.keys(surfaces).length} embedded maps · ${(Buffer.byteLength(html)/1e6).toFixed(1)} MB`)
+await prepareWeb(dist,Object.keys(surfaces))

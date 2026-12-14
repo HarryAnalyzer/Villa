@@ -20,26 +20,43 @@ export function paint(draw,size=512) {
   return map
 }
 
-export async function surfaces() {
-  const loader=new T.TextureLoader().setPath('./surfaces/')
+export async function surfaces(assets) {
+  const loader=new T.ImageLoader()
   const sets={wood:'wood_floor_deck', turf:'aerial_grass_rock', plaster:'beige_wall_001',
     masonry:'sandstone_blocks_05', textile:'fabric_pattern_07', bark:'bark_willow',
     rock:'rock_face_03', paving:'concrete_floor_02'}
   const maps={}
-  await Promise.all(Object.entries(sets).map(async ([key,id])=>{
-    async function load(kind) {
-      const map=await loader.loadAsync(`${id}_${kind}_1k.jpg`)
+  const ready=[]
+  const solid=color=>paint(c=>{c.fillStyle=color;c.fillRect(0,0,1,1)},1)
+  // Keep the same shader features and texture references as each map arrives.
+  // Queue visible colours before normal and roughness detail.
+  for(const [slot,kind] of [['map','diff'],['normalMap','nor_gl'],['roughnessMap','rough']]) {
+    for(const [key,id] of Object.entries(sets)) {
+      maps[key]??={}
+      if(key==='textile' && slot==='map') {
+        maps[key].map=solid('#faf6ef')
+        continue
+      }
+      const base=`./surfaces/${id}_${kind}_1k`
+      const map=new T.Texture()
       map.wrapS=map.wrapT=T.RepeatWrapping
       map.anisotropy=4
-      if(kind==='diff')map.colorSpace=T.SRGBColorSpace
-      return map
+      if(slot==='map')map.colorSpace=T.SRGBColorSpace
+      maps[key][slot]=map
+      async function replace(url) {
+        const image=await loader.loadAsync(url)
+        if(map.image)map.dispose() // release the previous size before allocating the new one
+        map.image=image
+        map.needsUpdate=true
+      }
+      if(assets.preview && slot!=='map') {
+        map.image=solid(slot==='normalMap'?'#8080ff':'#bababa').image
+        map.needsUpdate=true
+      } else ready.push(replace(assets.initial(`${base}.jpg`)))
+      assets.upgrade(`${base}.webp`,replace)
     }
-    const [map,normalMap,roughnessMap]=await Promise.all([
-      key==='textile'?paint((c,s)=>{c.fillStyle='#faf6ef';c.fillRect(0,0,s,s)},4):load('diff'),
-      load('nor_gl'),load('rough')
-    ])
-    maps[key]={map,normalMap,roughnessMap}
-  }))
+  }
+  await Promise.all(ready)
   return maps
 }
 
