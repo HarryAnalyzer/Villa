@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#1b322b" />
+    <title>ویلای چشمه‌سار | گردش اول‌شخص</title>
+  </head>
+  <body>
+    <canvas id="world" aria-label="گردش اول‌شخص در باغ و ویلا" tabindex="0"></canvas>
+    <div id="shade"></div>
+    <div id="load" role="status">در حال آماده‌سازی باغ…</div>
+    <main id="hud" hidden>
+      <header>
+        <div class="identity">
+          <svg viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="26"/><path d="M9 32 22 14 37 32H9M27 21l6-6 14 17h-7M13 38q7-4 15 0t15 0M17 43q5-3 11 0t11 0"/><circle cx="39" cy="11.7" r="2.7" fill="currentColor"/></svg>
+          <div><h1>ویلای چشمه‌سار</h1><span id="place">باغ ورودی</span></div>
+        </div>
+        <nav aria-label="ابزارها">
+          <button id="map" title="نقشه و راهنما (M)" aria-label="نقشه و راهنما">
+            <svg viewBox="0 0 24 24"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15"/></svg><span>نقشه</span>
+          </button>
+          <button id="sound" title="صدای محیط (V)" aria-label="صدای محیط" aria-pressed="false">
+            <svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="off" d="m16 10 5 5m0-5-5 5"/><path class="on" d="M16 8q4 4 0 8m3-11q6 7 0 14"/></svg>
+          </button>
+          <button id="full" title="تمام‌صفحه (F)" aria-label="تمام‌صفحه"><svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M9 20H4v-5m11 5h5v-5"/></svg></button>
+        </nav>
+      </header>
+      <div id="toast" role="status"></div>
+      <button id="use" hidden><kbd>E</kbd><span></span></button>
+      <div id="help">
+        <span><kbd dir="ltr">W A S D</kbd> حرکت</span>
+        <span><svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="6"/><path d="M12 6v4"/></svg> کلیک و نگاه</span>
+        <span><kbd>E</kbd> تعامل</span>
+        <span><kbd>M</kbd> نقشه</span>
+      </div>
+      <div id="stick" aria-label="حرکت"><i></i></div>
+      <span id="gesture">برای نگاه کردن بکشید</span>
+    </main>
+    <dialog id="guide" aria-labelledby="maptitle">
+      <div class="title"><h2 id="maptitle">نقشهٔ ویلا</h2><button id="close" aria-label="بستن نقشه"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></svg></button></div>
+      <div class="floors"><button id="up">همکف و باغ</button><button id="down">زیرزمین</button></div>
+      <svg class="plan" viewBox="-23 -21 46 42" aria-label="نقشهٔ طبقه با موقعیت شما">
+        <g id="ground">
+          <rect x="-23" y="-21" width="46" height="42" fill="#d2dfbf"/>
+          <path d="M0 21V0M-14 4H13M-14 13H14" stroke="#faf3e4" stroke-width="2.3"/>
+          <rect x="-10" y="-14" width="20" height="14" fill="#fdf7ea"/>
+          <path d="M-10-8.4H10M-3-14v5.6M3-14v5.6" stroke="#bc9870" stroke-width=".16"/>
+          <rect x="-21" y="-11" width="9" height="9" rx="1" fill="#bbc4b8"/>
+          <rect x="12" y="-15" width="10" height="14" rx="1" fill="#b7cd8f"/>
+          <rect x="-21" y="4.5" width="9" height="9" rx="1" fill="#e7be83"/>
+          <rect x="9" y="5.8" width="6.8" height="5.8" rx="1" fill="#e3b790"/>
+          <ellipse cx="4.8" cy="9" rx="3.1" ry="2.35" fill="#70bdc2"/>
+          <path d="M7.8-7.7h2v6.5h-2z" fill="#cbaa82"/>
+          <text x="-6.4" y="-11">مستر</text><text y="-11">مهمان</text><text x="6.4" y="-11">مستر</text>
+          <text x="-5.6" y="-3.5">نشیمن</text><text x="3.7" y="-3.5">آشپزخانه</text><text x="8.8" y="-4.2">پله</text>
+          <text x="-16.5" y="-6.5">پارکینگ</text><text x="17" y="-10">حیوانات</text><text x="17" y="-4">مزرعه</text>
+          <text x="-16.5" y="9">باغ بازی</text><text x="12.4" y="9">آلاچیق</text><text x="4.8" y="9">حوض</text>
+          <text y="2.2">ورودی</text>
+        </g>
+        <g id="basement" transform="translate(0 14) scale(2)">
+          <rect x="-10" y="-14" width="20" height="14" fill="#f7ead6"/>
+          <rect x="-8.25" y="-9.5" width="8" height="6" rx=".4" fill="#74c2c9"/>
+          <rect x="1.7" y="-14" width="5.2" height="4" fill="#d8a87b"/>
+          <circle cx="4.25" cy="-5.2" r="1.75" fill="#91d6ce"/>
+          <path d="M7.8-7.7h2v6.5h-2z" fill="#cbaa82"/>
+          <text x="-4" y="-6.5">استخر</text><text x="4.3" y="-12">سونا</text><text x="4.25" y="-5.2">جکوزی</text><text x="8.8" y="-4.2">پله</text>
+        </g>
+        <path id="you" d="M0-1.4 1 1 0 .6-1 1Z" stroke="white" stroke-width=".22" fill="#c23d1e"/>
+      </svg>
+      <p id="hint"></p>
+      <div class="end"><button id="resume">ادامهٔ گردش</button><button id="reset">بازگشت به ورودی باغ</button></div>
+    </dialog>
+    <noscript>بازدید سه‌بعدی به جاوااسکریپت نیاز دارد.</noscript>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
